@@ -15,6 +15,7 @@ const env = {
   // MongoDB Configuration
   mongodbUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/aegis_audit',
   mongodbDatabase: process.env.MONGODB_DATABASE || 'aegis_audit',
+  mongodbMaxPoolSize: parseInt(process.env.MONGODB_MAX_POOL_SIZE || '5', 10),
 
   // Service Authentication — resolved below after strict validation
   internalServiceKey: process.env.INTERNAL_SERVICE_KEY || (

@@ -32,7 +32,7 @@ class DatabaseConnection {
       this.client = new MongoClient(env.mongodbUri, {
         serverSelectionTimeoutMS: 3000,
         connectTimeoutMS: 3000,
-        maxPoolSize: 20
+        maxPoolSize: env.mongodbMaxPoolSize
       });
 
       await this.client.connect();

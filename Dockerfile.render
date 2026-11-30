@@ -1,0 +1,119 @@
+# Multi-Stage Dockerfile for AegisAI Unified Single-Process Backend (Render Free / 512MB)
+# Preserves all 6 microservices inside one Node.js process on dynamic $PORT.
+# Note: Run sequential migrations via Pre-Deploy / release command:
+#   node scripts/migrate-all.js
+
+# ==============================================================================
+# Stage 1: Build dependencies, TypeScript (Identity), and all 5 Prisma Clients
+# ==============================================================================
+FROM node:24-alpine AS builder
+
+WORKDIR /usr/src/app
+
+# Native build toolchain for argon2 (Identity)
+RUN apk add --no-cache python3 make g++
+
+# 1. Identity (TypeScript + Prisma)
+COPY Identity/package*.json ./Identity/
+COPY Identity/tsconfig*.json ./Identity/
+COPY Identity/prisma ./Identity/prisma/
+RUN npm --prefix Identity ci
+COPY Identity/src ./Identity/src
+COPY Identity/openapi ./Identity/openapi
+RUN npm --prefix Identity run db:generate \
+ && npm --prefix Identity run build \
+ && npm --prefix Identity prune --omit=dev
+
+# 2. AIGateway (Prisma + Redis)
+COPY AIGateway/package*.json ./AIGateway/
+COPY AIGateway/prisma ./AIGateway/prisma/
+RUN npm --prefix AIGateway ci --omit=dev \
+ && npm --prefix AIGateway run db:generate
+
+# 3. PrivacyScanner (Prisma)
+COPY PrivacyScanner/package*.json ./PrivacyScanner/
+COPY PrivacyScanner/prisma ./PrivacyScanner/prisma/
+RUN npm --prefix PrivacyScanner ci --omit=dev \
+ && npm --prefix PrivacyScanner run db:generate
+
+# 4. PolicyApproval (Prisma)
+COPY PolicyApproval/package*.json ./PolicyApproval/
+COPY PolicyApproval/prisma ./PolicyApproval/prisma/
+RUN npm --prefix PolicyApproval ci --omit=dev \
+ && npm --prefix PolicyApproval run db:generate
+
+# 5. ModelProvider (Prisma)
+COPY ModelProvider/package*.json ./ModelProvider/
+COPY ModelProvider/prisma ./ModelProvider/prisma/
+RUN npm --prefix ModelProvider ci --omit=dev \
+ && npm --prefix ModelProvider run db:generate
+
+# 6. SecurityAudit (MongoDB)
+COPY SecurityAudit/package*.json ./SecurityAudit/
+RUN npm --prefix SecurityAudit ci --omit=dev
+
+# ==============================================================================
+# Stage 2: Production Runner (Single Node.js Process, Non-Root)
+# ==============================================================================
+FROM node:24-alpine AS runner
+
+WORKDIR /usr/src/app
+
+ENV NODE_ENV=production
+ENV PORT=10000
+ENV NODE_OPTIONS="--max-old-space-size=256"
+
+# Copy root unified entrypoint and sequential migration helper
+COPY --chown=node:node package.json ./
+COPY --chown=node:node server.unified.js ./
+COPY --chown=node:node scripts/migrate-all.js ./scripts/migrate-all.js
+
+# Copy built Identity service
+COPY --chown=node:node --from=builder /usr/src/app/Identity/package*.json ./Identity/
+COPY --chown=node:node --from=builder /usr/src/app/Identity/node_modules ./Identity/node_modules
+COPY --chown=node:node --from=builder /usr/src/app/Identity/dist ./Identity/dist
+COPY --chown=node:node --from=builder /usr/src/app/Identity/prisma ./Identity/prisma
+COPY --chown=node:node --from=builder /usr/src/app/Identity/openapi ./Identity/openapi
+
+# Copy AIGateway
+COPY --chown=node:node --from=builder /usr/src/app/AIGateway/package*.json ./AIGateway/
+COPY --chown=node:node --from=builder /usr/src/app/AIGateway/node_modules ./AIGateway/node_modules
+COPY --chown=node:node --from=builder /usr/src/app/AIGateway/prisma ./AIGateway/prisma
+COPY --chown=node:node AIGateway/src ./AIGateway/src
+COPY --chown=node:node AIGateway/openapi ./AIGateway/openapi
+
+# Copy PrivacyScanner
+COPY --chown=node:node --from=builder /usr/src/app/PrivacyScanner/package*.json ./PrivacyScanner/
+COPY --chown=node:node --from=builder /usr/src/app/PrivacyScanner/node_modules ./PrivacyScanner/node_modules
+COPY --chown=node:node --from=builder /usr/src/app/PrivacyScanner/prisma ./PrivacyScanner/prisma
+COPY --chown=node:node PrivacyScanner/src ./PrivacyScanner/src
+COPY --chown=node:node PrivacyScanner/openapi ./PrivacyScanner/openapi
+
+# Copy PolicyApproval
+COPY --chown=node:node --from=builder /usr/src/app/PolicyApproval/package*.json ./PolicyApproval/
+COPY --chown=node:node --from=builder /usr/src/app/PolicyApproval/node_modules ./PolicyApproval/node_modules
+COPY --chown=node:node --from=builder /usr/src/app/PolicyApproval/prisma ./PolicyApproval/prisma
+COPY --chown=node:node PolicyApproval/src ./PolicyApproval/src
+COPY --chown=node:node PolicyApproval/openapi ./PolicyApproval/openapi
+
+# Copy ModelProvider
+COPY --chown=node:node --from=builder /usr/src/app/ModelProvider/package*.json ./ModelProvider/
+COPY --chown=node:node --from=builder /usr/src/app/ModelProvider/node_modules ./ModelProvider/node_modules
+COPY --chown=node:node --from=builder /usr/src/app/ModelProvider/prisma ./ModelProvider/prisma
+COPY --chown=node:node ModelProvider/src ./ModelProvider/src
+COPY --chown=node:node ModelProvider/openapi ./ModelProvider/openapi
+
+# Copy SecurityAudit
+COPY --chown=node:node --from=builder /usr/src/app/SecurityAudit/package*.json ./SecurityAudit/
+COPY --chown=node:node --from=builder /usr/src/app/SecurityAudit/node_modules ./SecurityAudit/node_modules
+COPY --chown=node:node SecurityAudit/src ./SecurityAudit/src
+COPY --chown=node:node SecurityAudit/openapi ./SecurityAudit/openapi
+
+USER node
+
+EXPOSE 10000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:${PORT:-10000}/health/live || exit 1
+
+CMD ["node", "server.unified.js"]
