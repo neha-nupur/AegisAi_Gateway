@@ -127,8 +127,8 @@ let httpServer = null;
 let isShuttingDown = false;
 
 async function startUnifiedServer() {
-  // 1. Initialize Redis for AI Gateway before accepting requests
-  gatewayRedis.initRedisClient();
+  // 1. Initialize Redis and wait briefly for readiness before accepting requests
+  await gatewayRedis.waitForRedisReady(5000);
 
   // 2. Connect MongoDB & ensure Security Audit indexes before listening
   await auditDb.connect();
