@@ -1,6 +1,7 @@
 // Health Check Controller for Security & Audit Microservice
 
 const { checkDatabaseHealth } = require('../config/database');
+const { env } = require('../config/env');
 
 class HealthController {
   /**
@@ -23,9 +24,9 @@ class HealthController {
     const dbHealth = await checkDatabaseHealth();
     const isReady = dbHealth.status === 'CONNECTED';
 
-    const statusCode = isReady ? 200 : 200; // Return 200 with DEGRADED status in development/test
+    const statusCode = isReady ? 200 : (env.isTest ? 200 : 503);
     return res.status(statusCode).json({
-      status: isReady ? 'UP' : 'DEGRADED',
+      status: isReady ? 'UP' : (env.isTest ? 'DEGRADED' : 'DOWN'),
       service: 'SecurityAudit',
       timestamp: new Date().toISOString(),
       dependencies: {

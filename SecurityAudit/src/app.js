@@ -21,7 +21,14 @@ const app = express();
 
 // Security Headers & Cross-Origin
 app.use(helmet());
-app.use(cors());
+app.use(
+  cors({
+    origin: env.corsOrigins.split(',').map((o) => o.trim()).filter(Boolean),
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-Id', 'X-Internal-Service-Key', 'X-Request-Id'],
+    exposedHeaders: ['X-Correlation-Id']
+  })
+);
 
 // Request Body Limits
 app.use(express.json({ limit: env.maxRequestBodyBytes }));

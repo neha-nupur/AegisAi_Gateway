@@ -49,11 +49,18 @@ class DatabaseConnection {
     } catch (err) {
       this.isConnected = false;
       this.isConnecting = false;
-      logger.warn(
+      if (env.isTest) {
+        logger.warn(
+          { err: err.message, database: env.mongodbDatabase },
+          'MongoDB connection attempt failed in test mode (operating in fallback mode)'
+        );
+        return null;
+      }
+      logger.error(
         { err: err.message, database: env.mongodbDatabase },
-        'MongoDB connection attempt failed (operating in fallback mode)'
+        'Fatal: Cannot connect to MongoDB for Security & Audit Service'
       );
-      return null;
+      throw err;
     }
   }
 

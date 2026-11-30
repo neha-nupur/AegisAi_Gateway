@@ -27,7 +27,7 @@ services:
       identity-db:
         condition: service_healthy
     environment:
-      PORT: 3001
+      PORT: 3000
       NODE_ENV: production
       IDENTITY_DATABASE_URL: postgresql://aegis_id_user:aegis_id_secure_password_placeholder@identity-db:5432/aegis_identity?schema=public
       JWT_ACCESS_SECRET: placeholder_jwt_access_secret_min_32_characters_for_prod!
@@ -37,9 +37,9 @@ services:
       JWT_ISSUER: aegis-identity-service
       JWT_AUDIENCE: aegis-gateway
       ADMIN_BOOTSTRAP_KEY: bootstrap_secret_change_me_in_production_min_32_chars
-      CORS_ORIGINS: "*"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173}"
     ports:
-      - "3001:3001"
+      - "3000:3000"
 
 volumes:
   aegis_identity_pgdata:

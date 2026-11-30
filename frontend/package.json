@@ -14,7 +14,6 @@
     "@hookform/resolvers": "^3.10.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query": "^5.104.5",
-    "aegis-ai-platform": "file:..",
     "clsx": "^2.1.1",
     "lucide-react": "^1.60.0",
     "react": "^19.2.8",

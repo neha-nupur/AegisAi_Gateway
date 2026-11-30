@@ -30,7 +30,7 @@ export function loadAndValidateConfig(): AppConfig {
   const nodeEnv = process.env.NODE_ENV || 'development';
   const corsOrigins = process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
-    : ['*'];
+    : ['http://localhost:5173'];
 
   const databaseUrl = process.env.IDENTITY_DATABASE_URL || '';
   const accessSecret = process.env.JWT_ACCESS_SECRET || '';
@@ -51,6 +51,9 @@ export function loadAndValidateConfig(): AppConfig {
   }
 
   if (nodeEnv === 'production') {
+    if (!process.env.CORS_ORIGINS || corsOrigins.length === 0 || corsOrigins.includes('*')) {
+      errors.push('CORS_ORIGINS must be explicitly configured in production (wildcard * is not allowed).');
+    }
     if (!accessSecret || accessSecret.length < 32) {
       errors.push('JWT_ACCESS_SECRET must be defined and at least 32 characters in production.');
     }

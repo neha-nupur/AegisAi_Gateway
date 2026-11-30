@@ -59,7 +59,7 @@ const env = {
 
   // Logging & CORS
   logLevel: process.env.LOG_LEVEL || 'info',
-  corsOrigins: process.env.CORS_ORIGINS || '*'
+  corsOrigins: process.env.CORS_ORIGINS || 'http://localhost:5173'
 };
 
 if (env.isProduction) {
@@ -68,6 +68,9 @@ if (env.isProduction) {
   }
   if (!process.env.PRIVACY_JWT_SECRET && !process.env.INTERNAL_SERVICE_KEY) {
     throw new Error('PRIVACY_JWT_SECRET or INTERNAL_SERVICE_KEY is required in production mode.');
+  }
+  if (!process.env.CORS_ORIGINS || process.env.CORS_ORIGINS.trim() === '*') {
+    throw new Error('CORS_ORIGINS must be explicitly configured in production mode (wildcard * is not allowed).');
   }
 }
 

@@ -32,8 +32,8 @@ services:
       NODE_ENV: production
       MODEL_DATABASE_URL: "postgresql://aegis_model_user:${POSTGRES_PASSWORD:-change_me}@model-provider-db:5432/aegis_model?schema=public"
       MODEL_JWT_SECRET: "${MODEL_JWT_SECRET:-change_me_jwt_secret}"
-      MODEL_JWT_ISSUER: "aegis-identity"
-      MODEL_JWT_AUDIENCE: "aegis-model"
+      MODEL_JWT_ISSUER: "aegis-identity-service"
+      MODEL_JWT_AUDIENCE: "aegis-gateway"
       INTERNAL_SERVICE_KEY: "${INTERNAL_SERVICE_KEY:-change_me_internal_key}"
       IDENTITY_SERVICE_URL: "http://host.docker.internal:3000"
       AI_GATEWAY_URL: "http://host.docker.internal:3001"

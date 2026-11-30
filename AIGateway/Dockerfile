@@ -17,6 +17,8 @@ WORKDIR /usr/src/app
 ENV NODE_ENV=production
 ENV PORT=3001
 
+RUN npm install -g prisma@6.19.3 --no-audit --no-fund
+
 COPY package*.json ./
 RUN npm ci --only=production
 
@@ -30,4 +32,7 @@ USER node
 
 EXPOSE 3001
 
-CMD ["node", "src/server.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3001/health/live || exit 1
+
+CMD ["sh", "-c", "prisma migrate deploy && node src/server.js"]

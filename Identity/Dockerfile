@@ -27,7 +27,9 @@ FROM node:24-alpine AS runner
 WORKDIR /usr/src/app
 
 ENV NODE_ENV=production
-ENV PORT=3001
+ENV PORT=3000
+
+RUN npm install -g prisma@6.19.3 --no-audit --no-fund
 
 # Run as non-root user
 USER node
@@ -38,9 +40,9 @@ COPY --chown=node:node --from=builder /usr/src/app/dist ./dist
 COPY --chown=node:node --from=builder /usr/src/app/prisma ./prisma
 COPY --chown=node:node --from=builder /usr/src/app/openapi ./openapi
 
-EXPOSE 3001
+EXPOSE 3000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3001/health/live || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health/live || exit 1
 
-CMD ["node", "dist/server.js"]
+CMD ["sh", "-c", "prisma migrate deploy && node dist/server.js"]

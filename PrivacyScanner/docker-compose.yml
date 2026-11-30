@@ -32,8 +32,8 @@ services:
       NODE_ENV: production
       PRIVACY_DATABASE_URL: "postgresql://aegis_privacy_user:${POSTGRES_PASSWORD:-change_me}@privacy-scanner-db:5432/aegis_privacy?schema=public"
       PRIVACY_JWT_SECRET: "${PRIVACY_JWT_SECRET:-change_me_jwt_secret}"
-      PRIVACY_JWT_ISSUER: "aegis-identity"
-      PRIVACY_JWT_AUDIENCE: "aegis-privacy"
+      PRIVACY_JWT_ISSUER: "aegis-identity-service"
+      PRIVACY_JWT_AUDIENCE: "aegis-gateway"
       INTERNAL_SERVICE_KEY: "${INTERNAL_SERVICE_KEY:-change_me_internal_key}"
       IDENTITY_SERVICE_URL: "http://host.docker.internal:3000"
       MAX_REQUEST_BODY_BYTES: 1048576

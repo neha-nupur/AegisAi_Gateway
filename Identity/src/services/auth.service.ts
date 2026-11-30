@@ -45,10 +45,37 @@ export class AuthService {
     private readonly prisma: PrismaClient = defaultPrisma
   ) {}
 
+  private recordLoginAttempt(params: {
+    userId?: string | null;
+    emailHash: string;
+    success: boolean;
+    failureCategory?: string;
+    sourceIp?: string;
+  }): void {
+    if (!this.prisma?.loginAttempt?.create) {
+      return;
+    }
+    this.prisma.loginAttempt
+      .create({
+        data: {
+          userId: params.userId ?? null,
+          emailHash: params.emailHash,
+          success: params.success,
+          failureCategory: params.failureCategory ?? null,
+          sourceIp: params.sourceIp ?? null
+        }
+      })
+      .catch((err: any) => {
+        logger.warn({ err: err?.message }, 'Failed to persist login attempt audit record');
+      });
+  }
+
   async login(
-    input: LoginInput
+    input: LoginInput,
+    context?: { sourceIp?: string }
   ): Promise<{ user: SafeUser; tokens: TokenPair; success?: boolean }> {
     const normalizedEmail = input.email.trim().toLowerCase();
+    const emailHash = hashSha256(normalizedEmail);
     const user = await this.userRepo.findByEmail(normalizedEmail);
 
     // Timing-attack mitigation
@@ -56,20 +83,47 @@ export class AuthService {
     const isPasswordValid = await verifyPassword(input.password, passwordToVerify);
 
     if (!user || !isPasswordValid) {
+      this.recordLoginAttempt({
+        userId: user?.id ?? null,
+        emailHash,
+        success: false,
+        failureCategory: 'INVALID_CREDENTIALS',
+        sourceIp: context?.sourceIp
+      });
       throw new UnauthorizedError('Invalid email or password.');
     }
 
     if (user.status !== 'ACTIVE') {
+      this.recordLoginAttempt({
+        userId: user.id,
+        emailHash,
+        success: false,
+        failureCategory: 'USER_INACTIVE',
+        sourceIp: context?.sourceIp
+      });
       throw new UnauthorizedError('Account is inactive or suspended.');
     }
 
     const org = await this.orgRepo.findById(user.organizationId);
     if (!org || org.status !== 'ACTIVE') {
+      this.recordLoginAttempt({
+        userId: user.id,
+        emailHash,
+        success: false,
+        failureCategory: 'ORG_INACTIVE',
+        sourceIp: context?.sourceIp
+      });
       throw new UnauthorizedError('Organization is inactive or suspended.');
     }
 
-    // Update last login timestamp asynchronously
+    // Update last login timestamp and record successful login asynchronously
     this.userRepo.updateLastLogin(user.id).catch(() => {});
+    this.recordLoginAttempt({
+      userId: user.id,
+      emailHash,
+      success: true,
+      sourceIp: context?.sourceIp
+    });
 
     const permissions = getPermissionsForRole(user.role as any);
     const principal: AuthenticatedPrincipal = {

@@ -9,7 +9,15 @@ export async function login(
   next: NextFunction
 ): Promise<void> {
   try {
-    const result = await authService.login(req.body);
+    const forwarded = req.headers['x-forwarded-for'];
+    const rawIp = Array.isArray(forwarded)
+      ? forwarded[0]
+      : typeof forwarded === 'string'
+      ? forwarded.split(',')[0].trim()
+      : req.ip || req.socket?.remoteAddress || undefined;
+    const sourceIp = rawIp ? rawIp.slice(0, 64) : undefined;
+
+    const result = await authService.login(req.body, { sourceIp });
     res.status(200).json(result);
   } catch (error) {
     next(error);

@@ -10,6 +10,7 @@ const env = {
   isProduction: process.env.NODE_ENV === 'production',
   isTest: process.env.NODE_ENV === 'test',
   logLevel: process.env.LOG_LEVEL || 'info',
+  corsOrigins: process.env.CORS_ORIGINS || 'http://localhost:5173',
 
   // MongoDB Configuration
   mongodbUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/aegis_audit',
@@ -50,6 +51,9 @@ if (env.isProduction) {
   }
   if (!process.env.INTERNAL_SERVICE_KEY || process.env.INTERNAL_SERVICE_KEY.length < 16) {
     throw new Error('INTERNAL_SERVICE_KEY must be configured with at least 16 characters in production.');
+  }
+  if (!process.env.CORS_ORIGINS || process.env.CORS_ORIGINS.trim() === '*') {
+    throw new Error('CORS_ORIGINS must be explicitly configured in production mode (wildcard * is not allowed).');
   }
 }
 

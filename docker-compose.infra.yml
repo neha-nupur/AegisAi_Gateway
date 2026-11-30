@@ -4,14 +4,18 @@ services:
     container_name: aegisai-postgres
     restart: unless-stopped
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_USER: postgres
-      # Override via POSTGRES_ROOT_PASSWORD env var or docker-compose.override.yml
-      POSTGRES_PASSWORD: ${POSTGRES_ROOT_PASSWORD:-change_me_in_production}
+      POSTGRES_PASSWORD: ${POSTGRES_ROOT_PASSWORD:?POSTGRES_ROOT_PASSWORD must be set}
+      POSTGRES_IDENTITY_PASSWORD: ${POSTGRES_IDENTITY_PASSWORD:?POSTGRES_IDENTITY_PASSWORD must be set}
+      POSTGRES_GATEWAY_PASSWORD: ${POSTGRES_GATEWAY_PASSWORD:?POSTGRES_GATEWAY_PASSWORD must be set}
+      POSTGRES_PRIVACY_PASSWORD: ${POSTGRES_PRIVACY_PASSWORD:?POSTGRES_PRIVACY_PASSWORD must be set}
+      POSTGRES_POLICY_PASSWORD: ${POSTGRES_POLICY_PASSWORD:?POSTGRES_POLICY_PASSWORD must be set}
+      POSTGRES_MODEL_PASSWORD: ${POSTGRES_MODEL_PASSWORD:?POSTGRES_MODEL_PASSWORD must be set}
     volumes:
       - aegisai_postgres_data:/var/lib/postgresql/data
-      - ./scripts/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+      - ./scripts/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -22,8 +26,11 @@ services:
     image: redis:7-alpine
     container_name: aegisai-redis
     restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set}"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
     volumes:
       - aegisai_redis_data:/data
     healthcheck:
@@ -37,14 +44,23 @@ services:
     container_name: aegisai-mongo
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?MONGO_ROOT_USER must be set}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD must be set}
       MONGO_INITDB_DATABASE: aegis_audit
+      MONGO_APP_USER: ${MONGO_APP_USER:?MONGO_APP_USER must be set}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?MONGO_APP_PASSWORD must be set}
     volumes:
       - aegisai_mongo_data:/data/db
+      - ./scripts/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   aegisai_postgres_data:
   aegisai_redis_data:
   aegisai_mongo_data:
-

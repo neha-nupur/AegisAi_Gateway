@@ -41,13 +41,16 @@ const env = {
 
   // Security & Logging
   logLevel: process.env.LOG_LEVEL || 'info',
-  corsOrigins: process.env.CORS_ORIGINS || '*'
+  corsOrigins: process.env.CORS_ORIGINS || 'http://localhost:5173'
 };
 
 // Validate required configurations in production
 if (env.isProduction) {
   if (!process.env.GATEWAY_DATABASE_URL) {
     throw new Error('GATEWAY_DATABASE_URL is required in production mode.');
+  }
+  if (!process.env.CORS_ORIGINS || process.env.CORS_ORIGINS.trim() === '*') {
+    throw new Error('CORS_ORIGINS must be explicitly configured in production mode (wildcard * is not allowed).');
   }
 }
 
