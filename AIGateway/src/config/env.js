@@ -22,6 +22,7 @@ const env = {
 
   // Redis
   redisUrl: process.env.REDIS_URL,
+  redisKeyPrefix: (process.env.REDIS_KEY_PREFIX || '').trim(),
 
   // Downstream Microservices
   identityServiceUrl: (process.env.IDENTITY_SERVICE_URL || 'http://localhost:3000').replace(/\/$/, ''),

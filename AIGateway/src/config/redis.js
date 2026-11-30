@@ -5,9 +5,14 @@ const { env } = require('./env');
 const { logger } = require('../utils/logger');
 
 class InMemoryFallbackStore {
-  constructor() {
+  constructor(keyPrefix = env.redisKeyPrefix) {
+    this.keyPrefix = (keyPrefix || '').trim();
     this.store = new Map();
     this.ttls = new Map();
+  }
+
+  _prefixKey(key) {
+    return this.keyPrefix ? `${this.keyPrefix}${key}` : key;
   }
 
   _cleanExpired() {
@@ -22,47 +27,52 @@ class InMemoryFallbackStore {
 
   async get(key) {
     this._cleanExpired();
-    return this.store.get(key) || null;
+    return this.store.get(this._prefixKey(key)) || null;
   }
 
   async set(key, value, mode, duration) {
     this._cleanExpired();
-    this.store.set(key, value);
+    const prefixed = this._prefixKey(key);
+    this.store.set(prefixed, value);
     if (mode === 'EX' && typeof duration === 'number') {
-      this.ttls.set(key, Date.now() + duration * 1000);
+      this.ttls.set(prefixed, Date.now() + duration * 1000);
     }
     return 'OK';
   }
 
   async setnx(key, value) {
     this._cleanExpired();
-    if (this.store.has(key)) {
+    const prefixed = this._prefixKey(key);
+    if (this.store.has(prefixed)) {
       return 0;
     }
-    this.store.set(key, value);
+    this.store.set(prefixed, value);
     return 1;
   }
 
   async incr(key) {
     this._cleanExpired();
-    const current = parseInt(this.store.get(key) || '0', 10);
+    const prefixed = this._prefixKey(key);
+    const current = parseInt(this.store.get(prefixed) || '0', 10);
     const next = current + 1;
-    this.store.set(key, String(next));
+    this.store.set(prefixed, String(next));
     return next;
   }
 
   async expire(key, seconds) {
     this._cleanExpired();
-    if (this.store.has(key)) {
-      this.ttls.set(key, Date.now() + seconds * 1000);
+    const prefixed = this._prefixKey(key);
+    if (this.store.has(prefixed)) {
+      this.ttls.set(prefixed, Date.now() + seconds * 1000);
       return 1;
     }
     return 0;
   }
 
   async del(key) {
-    this.ttls.delete(key);
-    const existed = this.store.delete(key);
+    const prefixed = this._prefixKey(key);
+    this.ttls.delete(prefixed);
+    const existed = this.store.delete(prefixed);
     return existed ? 1 : 0;
   }
 
@@ -75,23 +85,34 @@ let redisClient = null;
 let isConnected = false;
 const fallbackStore = new InMemoryFallbackStore();
 
+function buildRedisOptions(keyPrefix = env.redisKeyPrefix) {
+  const normalizedPrefix = (keyPrefix || '').trim();
+  const options = {
+    maxRetriesPerRequest: 1,
+    connectTimeout: 2000,
+    lazyConnect: true,
+    retryStrategy(times) {
+      if (times > 2) {
+        return null; // Stop retrying and allow fallback
+      }
+      return Math.min(times * 200, 1000);
+    }
+  };
+
+  if (normalizedPrefix) {
+    options.keyPrefix = normalizedPrefix;
+  }
+
+  return options;
+}
+
 function initRedisClient() {
   if (redisClient) {
     return redisClient;
   }
 
   try {
-    redisClient = new Redis(env.redisUrl, {
-      maxRetriesPerRequest: 1,
-      connectTimeout: 2000,
-      lazyConnect: true,
-      retryStrategy(times) {
-        if (times > 2) {
-          return null; // Stop retrying and allow fallback
-        }
-        return Math.min(times * 200, 1000);
-      }
-    });
+    redisClient = new Redis(env.redisUrl, buildRedisOptions());
 
     redisClient.on('connect', () => {
       isConnected = true;
@@ -166,5 +187,7 @@ module.exports = {
   initRedisClient,
   getRedisStore,
   checkRedisHealth,
-  disconnectRedis
+  disconnectRedis,
+  buildRedisOptions,
+  InMemoryFallbackStore
 };
