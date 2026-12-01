@@ -27,7 +27,7 @@ app.use(helmet({ contentSecurityPolicy: false }));
 // Deliberate CORS Policy (Requirement 17)
 app.use(
   cors({
-    origin: env.corsOrigins === '*' ? true : env.corsOrigins.split(',').map((o) => o.trim()),
+    origin: env.corsOrigins === '*' ? true : env.corsOrigins.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Content-Type',

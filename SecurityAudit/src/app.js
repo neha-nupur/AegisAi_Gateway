@@ -23,7 +23,7 @@ const app = express();
 app.use(helmet());
 app.use(
   cors({
-    origin: env.corsOrigins.split(',').map((o) => o.trim()).filter(Boolean),
+    origin: env.corsOrigins.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-Id', 'X-Internal-Service-Key', 'X-Request-Id'],
     exposedHeaders: ['X-Correlation-Id']

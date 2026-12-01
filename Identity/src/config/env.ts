@@ -29,7 +29,9 @@ export function loadAndValidateConfig(): AppConfig {
   const port = parseInt(process.env.PORT || '3000', 10);
   const nodeEnv = process.env.NODE_ENV || 'development';
   const corsOrigins = process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    ? process.env.CORS_ORIGINS.split(',')
+        .map((o) => o.trim().replace(/\/+$/, ''))
+        .filter(Boolean)
     : ['http://localhost:5173'];
 
   const databaseUrl = process.env.IDENTITY_DATABASE_URL || '';

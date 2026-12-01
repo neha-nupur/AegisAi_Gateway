@@ -26,7 +26,7 @@ app.use(helmet({ contentSecurityPolicy: false }));
 // CORS Policy
 app.use(
   cors({
-    origin: env.corsOrigins === '*' ? true : env.corsOrigins.split(',').map((o) => o.trim()),
+    origin: env.corsOrigins === '*' ? true : env.corsOrigins.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-Id', 'X-Internal-Service-Key', 'X-Request-Id', 'X-Trace-Id'],
     exposedHeaders: ['X-Correlation-Id', 'X-Trace-Id']
