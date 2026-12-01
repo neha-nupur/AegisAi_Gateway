@@ -76,7 +76,33 @@ export const PlaygroundPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const executionSeqRef = useRef(0);
+  const scanSeqRef = useRef(0);
   const answerRef = useRef<HTMLDivElement | null>(null);
+
+  // Cancel active polling/in-flight responses and clear all previous request & preview state
+  const resetRequestState = (): number => {
+    const nextSeq = ++executionSeqRef.current;
+    scanSeqRef.current += 1;
+
+    if (pollTimerRef.current) {
+      clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+
+    setIsScanning(false);
+    setPreflightResult(null);
+    setActiveRequest(null);
+    setActiveRequestId(null);
+
+    try {
+      sessionStorage.removeItem('aegis_playground_last_request');
+    } catch {
+      // ignore
+    }
+
+    return nextSeq;
+  };
 
   // Fetch available models
   const { data: models = [], isLoading: isLoadingModels } = useQuery({
@@ -105,15 +131,19 @@ export const PlaygroundPage: React.FC = () => {
     }
   }, [sortedModels, selectedModel]);
 
-  // Clean up polling on unmount
+  // Clean up polling and invalidate in-flight callbacks on unmount
   useEffect(() => {
     return () => {
+      executionSeqRef.current += 1;
+      scanSeqRef.current += 1;
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
     };
   }, []);
 
   // Poll request status until terminal with bounded exponential backoff
-  const pollRequest = async (requestId: string, attempt = 0) => {
+  const pollRequest = async (requestId: string, attempt = 0, seq = executionSeqRef.current) => {
+    if (executionSeqRef.current !== seq) return;
+
     if (attempt >= 30) {
       setIsPolling(false);
       toast({
@@ -126,6 +156,8 @@ export const PlaygroundPage: React.FC = () => {
 
     try {
       const req = await gatewayApi.getRequestById(requestId);
+      if (executionSeqRef.current !== seq) return;
+
       setActiveRequest(req);
 
       // Invalidate and sync React Query caches
@@ -141,6 +173,7 @@ export const PlaygroundPage: React.FC = () => {
         }
 
         setTimeout(() => {
+          if (executionSeqRef.current !== seq) return;
           if (typeof answerRef.current?.scrollIntoView === 'function') {
             answerRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
@@ -177,9 +210,10 @@ export const PlaygroundPage: React.FC = () => {
       // Schedule next poll with backoff
       const nextDelay = Math.min(1000 + attempt * 250, 4000);
       pollTimerRef.current = setTimeout(() => {
-        pollRequest(requestId, attempt + 1);
+        pollRequest(requestId, attempt + 1, seq);
       }, nextDelay);
     } catch (err) {
+      if (executionSeqRef.current !== seq) return;
       console.error('Polling error:', err);
       setIsPolling(false);
     }
@@ -203,6 +237,8 @@ export const PlaygroundPage: React.FC = () => {
       return;
     }
 
+    const seq = ++scanSeqRef.current;
+    setPreflightResult(null);
     setIsScanning(true);
     try {
       const chatPayload: ChatMessage[] = [];
@@ -215,6 +251,8 @@ export const PlaygroundPage: React.FC = () => {
         messages: chatPayload,
         organizationId: user?.organizationId || 'org-alpha',
       });
+      if (scanSeqRef.current !== seq) return;
+
       setPreflightResult(res);
       toast({
         title: 'Privacy Preview Completed',
@@ -222,13 +260,16 @@ export const PlaygroundPage: React.FC = () => {
         variant: res.findings?.length > 0 ? 'default' : 'success',
       });
     } catch (err: any) {
+      if (scanSeqRef.current !== seq) return;
       toast({
         title: 'Scan Failed',
         description: err.message || 'Privacy scanner service unavailable.',
         variant: 'destructive',
       });
     } finally {
-      setIsScanning(false);
+      if (scanSeqRef.current === seq) {
+        setIsScanning(false);
+      }
     }
   };
 
@@ -246,8 +287,8 @@ export const PlaygroundPage: React.FC = () => {
     }
     chatPayload.push({ role: 'user', content: userPrompt });
 
+    const seq = resetRequestState();
     setIsSubmitting(true);
-    setActiveRequest(null);
 
     try {
       const submission = await gatewayApi.submitRequest({
@@ -261,6 +302,8 @@ export const PlaygroundPage: React.FC = () => {
           temperature,
         },
       });
+      if (executionSeqRef.current !== seq) return;
+
       setActiveRequestId(submission.requestId);
 
       // Initial temporary state
@@ -278,8 +321,9 @@ export const PlaygroundPage: React.FC = () => {
 
       setIsPolling(true);
       setIsSubmitting(false);
-      pollRequest(submission.requestId);
+      pollRequest(submission.requestId, 0, seq);
     } catch (error: any) {
+      if (executionSeqRef.current !== seq) return;
       setIsSubmitting(false);
       setIsPolling(false);
       toast({
@@ -406,11 +450,23 @@ export const PlaygroundPage: React.FC = () => {
                   className="w-full h-36 p-3 text-sm bg-background border border-input rounded-md focus:outline-none focus:ring-1 focus:ring-ring resize-y font-sans"
                   placeholder="Ask a question, generate code, or analyze data... Try including simulated PII (e.g., test@example.com) to test privacy masking."
                   value={messages[0]?.content || ''}
-                  onChange={(e) => setMessages([{ role: 'user', content: e.target.value }])}
+                  onChange={(e) => {
+                    scanSeqRef.current += 1;
+                    setIsScanning(false);
+                    setPreflightResult(null);
+                    setMessages([{ role: 'user', content: e.target.value }]);
+                  }}
                   disabled={isSubmitting || isPolling}
                 />
 
                 {/* Preflight Privacy Preview */}
+                {isScanning && !preflightResult && (
+                  <div className="p-3 bg-muted/40 border border-border rounded-lg text-xs text-muted-foreground flex items-center gap-2">
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin text-primary" />
+                    <span>Scanning prompt for sensitive data and secrets...</span>
+                  </div>
+                )}
+
                 {preflightResult && (
                   <div className="p-3 bg-muted/60 border border-primary/20 rounded-lg text-xs space-y-2">
                     <div className="flex items-center justify-between">
