@@ -41,6 +41,9 @@ const env = {
   maxRequestBodyBytes: parseInt(process.env.MAX_REQUEST_BODY_BYTES || '1048576', 10), // 1MB default
 
   // Security & Logging
+  internalServiceKey:
+    process.env.INTERNAL_SERVICE_KEY ||
+    (process.env.NODE_ENV === 'test' ? 'test_internal_service_key_dev_only' : ''),
   logLevel: process.env.LOG_LEVEL || 'info',
   corsOrigins: process.env.CORS_ORIGINS || 'http://localhost:5173'
 };
@@ -49,6 +52,9 @@ const env = {
 if (env.isProduction) {
   if (!process.env.GATEWAY_DATABASE_URL) {
     throw new Error('GATEWAY_DATABASE_URL is required in production mode.');
+  }
+  if (!process.env.INTERNAL_SERVICE_KEY || !process.env.INTERNAL_SERVICE_KEY.trim()) {
+    throw new Error('INTERNAL_SERVICE_KEY is required in production mode.');
   }
   if (!process.env.CORS_ORIGINS || process.env.CORS_ORIGINS.trim() === '*') {
     throw new Error('CORS_ORIGINS must be explicitly configured in production mode (wildcard * is not allowed).');

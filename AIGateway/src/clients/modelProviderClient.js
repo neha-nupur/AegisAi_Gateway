@@ -1,6 +1,7 @@
 // Model & Provider Service REST Client Integration
 
 const { env } = require('../config/env');
+const { buildInternalHeaders } = require('./internalHeaders');
 const { ServiceUnavailableError, BadGatewayError, GatewayTimeoutError } = require('../utils/errors');
 const { logger } = require('../utils/logger');
 
@@ -40,11 +41,7 @@ class ModelProviderClient {
     try {
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Correlation-Id': correlationId || 'unknown',
-          'X-Trace-Id': traceId || 'unknown'
-        },
+        headers: buildInternalHeaders(correlationId, { 'X-Trace-Id': traceId || 'unknown' }),
         body: JSON.stringify({
           messages,
           modelPreference: modelPreference || {},

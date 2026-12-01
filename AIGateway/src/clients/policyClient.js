@@ -1,6 +1,7 @@
 // Policy & Approval Service REST Client Integration
 
 const { env } = require('../config/env');
+const { buildInternalHeaders } = require('./internalHeaders');
 const { ServiceUnavailableError, BadGatewayError } = require('../utils/errors');
 const { logger } = require('../utils/logger');
 
@@ -41,10 +42,7 @@ class PolicyClient {
       try {
         const response = await fetch(url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Correlation-Id': correlationId || 'unknown'
-          },
+          headers: buildInternalHeaders(correlationId),
           body: JSON.stringify({
             organizationId,
             principal,
@@ -129,13 +127,7 @@ class PolicyClient {
     try {
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Internal-Service-Key':
-            process.env.INTERNAL_SERVICE_KEY ||
-            (process.env.NODE_ENV === 'test' ? 'test_internal_service_key_dev_only' : ''),
-          'X-Correlation-Id': correlationId || 'unknown'
-        },
+        headers: buildInternalHeaders(correlationId),
         signal: controller.signal
       });
 

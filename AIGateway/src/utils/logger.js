@@ -10,7 +10,9 @@ const logger = pino({
   redact: {
     paths: [
       'req.headers.authorization',
+      'req.headers["x-internal-service-key"]',
       'req.headers["idempotency-key"]',
+      'internalServiceKey',
       'password',
       'secret',
       'token',

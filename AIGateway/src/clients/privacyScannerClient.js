@@ -1,6 +1,7 @@
 // Privacy Scanner Service REST Client Integration
 
 const { env } = require('../config/env');
+const { buildInternalHeaders } = require('./internalHeaders');
 const { ServiceUnavailableError, BadGatewayError } = require('../utils/errors');
 const { logger } = require('../utils/logger');
 
@@ -41,10 +42,7 @@ class PrivacyScannerClient {
       try {
         const response = await fetch(url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Correlation-Id': correlationId || 'unknown'
-          },
+          headers: buildInternalHeaders(correlationId),
           body: JSON.stringify({
             messages,
             organizationId
