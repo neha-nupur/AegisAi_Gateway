@@ -20,7 +20,8 @@ for (const svc of SERVICES) {
   execFileSync(npxCmd, ['prisma', 'migrate', 'deploy'], {
     cwd,
     stdio: 'inherit',
-    env: process.env
+    env: process.env,
+    shell: process.platform === 'win32'
   });
   console.log(`[migrate-all] Completed migrations for ${svc}.`);
 }
