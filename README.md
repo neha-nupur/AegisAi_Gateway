@@ -1,242 +1,266 @@
-::: {align="center"}
-# AegisAI Gateway
+# AegisAI Gateway — Enterprise AI Security & Governance Platform
 
-### Enterprise AI Security & Governance Platform
+<p align="center"><strong>Secure. Govern. Observe. Every AI Request.</strong></p>
 
-**Secure. Govern. Observe. Every AI Request.**
+<p align="center">
+  An enterprise-grade AI Security &amp; Governance Gateway that protects sensitive information, enforces organizational policies, and provides visibility into AI interactions through a distributed microservices architecture.
+</p>
 
-An enterprise-grade AI Security & Governance Gateway between
-applications or AI agents and AI model providers. AegisAI helps protect
-sensitive information, enforce organizational policies, control model
-access, and provide visibility into AI interactions.
+<p align="center">
+  <a href="https://aegis-ai-gateway-theta.vercel.app">Live Demo</a> ·
+  <a href="https://github.com/neha-nupur/AegisAi_Gateway">GitHub Repository</a>
+</p>
 
-[![Live
-Demo](https://img.shields.io/badge/Live%20Demo-Visit%20AegisAI-7c3aed?style=for-the-badge)](https://aegis-ai-gateway-theta.vercel.app)
-[![GitHub](https://img.shields.io/badge/GitHub-Source%20Code-181717?style=for-the-badge&logo=github)](https://github.com/neha-nupur/AegisAi_Gateway)
-:::
-
-------------------------------------------------------------------------
+---
 
 ## Overview
 
-AegisAI provides a centralized security and governance layer for
-enterprise AI usage. Rather than allowing applications to communicate
-directly with external AI providers, requests pass through AegisAI to be
-authenticated, inspected for sensitive information, evaluated against
-organizational policies, routed to an eligible model, and recorded for
-auditing.
+As organizations increasingly integrate Large Language Models (LLMs) into their applications, sensitive information can unintentionally be exposed to external AI providers. Uncontrolled AI usage also creates challenges around access management, compliance, cost governance, and accountability.
 
-The platform is organized into six backend services, supported by
-dedicated data stores and a React dashboard.
+**AegisAI Gateway** addresses these challenges by introducing a centralized security and governance layer between applications and AI model providers.
+
+Instead of sending prompts directly to an LLM, applications send their requests through AegisAI. The platform evaluates each request, detects sensitive information, applies masking or blocking rules, checks organizational policies, routes approved requests to configured AI providers, and records security audit events.
+
+AegisAI is designed around six independent backend microservices and a React-based management dashboard.
+
+### Live Application
+
+| Component          | Deployment                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| Frontend Dashboard | [https://aegis-ai-gateway-theta.vercel.app](https://aegis-ai-gateway-theta.vercel.app) |
+| Backend API        | [https://aegisai-gateway-7bgw.onrender.com](https://aegisai-gateway-7bgw.onrender.com) |
+| Frontend Hosting   | Vercel                                                                                 |
+| Backend Hosting    | Render                                                                                 |
+
+> **Deployment note:** The production backend uses a unified single-process deployment that mounts all six Express services under separate API prefixes. This preserves their logical separation while keeping hosting requirements manageable.
+
+---
 
 ## Key Features
 
--   **Identity & Access Management** --- Organization registration,
-    authentication, JWT access and refresh tokens, role-based access
-    control (RBAC), and tenant isolation.
--   **AI Gateway** --- Central request entry point coordinating
-    validation, privacy scanning, policy evaluation, model dispatch, and
-    request lifecycle management.
--   **Privacy Scanner** --- Detects configured sensitive information,
-    including PII and credential-like patterns, and supports masking or
-    blocking before model dispatch.
--   **Policy & Approval** --- Evaluates governance rules and supports
-    `ALLOW`, `BLOCK`, `MASK`, and approval workflows.
--   **Model & Provider Management** --- Manages provider/model
-    configurations, model selection, routing, and dispatch to configured
-    AI providers.
--   **Security Audit & Tracing** --- Captures security events, request
-    traces, governance decisions, and operational evidence.
--   **Resilience** --- Supports timeouts, retries, circuit-breaker
-    behavior, rate limiting, caching, and idempotency where configured.
--   **Enterprise Integrations** --- REST APIs and SOAP/XML
-    interoperability support.
--   **Operational Dashboard** --- AI requests, traces, privacy scanning,
-    policies, approvals, audit events, providers, organization settings,
-    and team access.
+### 1. AI Security Gateway
 
-## Live Demo
+- Centralized entry point for AI inference requests.
+- Multi-stage request processing and orchestration.
+- Request lifecycle tracking and normalized AI responses.
+- Redis-backed rate limiting and idempotency protection.
+- Correlation IDs and distributed trace tracking.
 
-**Application:** <https://aegis-ai-gateway-theta.vercel.app>
+### 2. Privacy & Data Loss Prevention
 
-The live deployment uses free-tier hosting. The backend may sleep after
-inactivity, so the first request can take longer while it wakes up. AI
-provider usage is subject to the configured provider account, API key,
-quotas, and usage limits.
+- Detects sensitive information, including PII, credentials, and other configured data categories.
+- Supports sensitive-data masking and sanitization.
+- Provides a preflight privacy scan before executing requests.
+- Supports configurable scanning categories and custom patterns.
+- Supports `ALLOW`, `MASK`, and `BLOCK` privacy decisions.
+- Helps prevent sensitive information from reaching external AI providers.
+
+### 3. Policy & Governance
+
+- Configurable organizational policies.
+- Priority-based policy evaluation.
+- Supports `ALLOW`, `DENY`, and `REQUIRE_APPROVAL` decisions.
+- Human approval workflows for requests requiring additional review.
+- Policy versioning and governance controls.
+
+### 4. Identity & Access Management
+
+- Self-service organization registration.
+- Automatic creation of the initial organization administrator.
+- Secure password hashing using Argon2id.
+- JWT-based authentication with access and refresh tokens.
+- Refresh-token rotation and revocation.
+- Role-Based Access Control (RBAC).
+- Organization-level tenant isolation.
+- Developer and team-member management.
+
+### 5. Multi-Provider AI Integration
+
+- Centralized model-provider management.
+- Provider adapters for supported AI services.
+- Google Gemini integration.
+- OpenAI-compatible provider integration.
+- Anthropic provider integration.
+- Ollama/local-provider support where configured.
+- Deterministic mock provider for testing without live model calls.
+- Provider configuration and credential encryption.
+- Model usage and token telemetry.
+
+### 6. Security Audit & Observability
+
+- Distributed security event collection.
+- Trace-based request investigation.
+- HMAC-SHA256-based tamper-evident audit event signing.
+- Audit integrity verification.
+- Request history and filtering.
+- Dashboard telemetry and service health visibility.
+
+### 7. Management Dashboard
+
+- Interactive platform overview.
+- AI Playground for submitting and testing prompts.
+- Privacy scan preview and masking visualization.
+- AI request history and detailed request inspection.
+- Distributed trace viewer.
+- Privacy Scanner configuration.
+- Policy management and approval center.
+- Model provider management.
+- Organization and developer management.
+- Security audit explorer.
+- Dark and light themes.
+
+---
 
 ## System Architecture
 
-### End-to-end request and data flow
+AegisAI follows a microservices architecture. Each backend service owns a specific responsibility and its corresponding data store.
 
-The following diagram illustrates how a request travels from a client
-through AegisAI, reaches an AI provider when permitted, and is persisted
-in the appropriate data stores.
-
-``` mermaid
+```mermaid
 flowchart TD
-    CLIENT["Enterprise Application / AI Agent"]
-    UI["AegisAI Web Dashboard<br/>React + Vite"]
-    EDGE["Vercel Frontend + /api Proxy"]
-    GATEWAY["AI Gateway<br/>Authentication · Validation · Orchestration"]
-    IDENTITY["Identity & Access<br/>Organizations · Users · JWT · RBAC"]
-    PRIVACY["Privacy Scanner<br/>PII / Secret Detection · Masking"]
-    POLICY["Policy & Approval<br/>ALLOW · BLOCK · MASK · REQUIRE_APPROVAL"]
-    APPROVAL["Human Approval Workflow"]
-    ROUTER["Model & Provider<br/>Model Selection · Provider Adapter"]
-    PROVIDER["External AI Provider<br/>Gemini · OpenAI · Other Configured Providers"]
-    RESPONSE["AI Response"]
-    AUDIT["Security Audit<br/>Events · Traces · Decisions"]
+    U["User / Client Application"] --> FE["React + Vite Frontend"]
+    FE --> GW["AI Gateway"]
 
-    PG1[("PostgreSQL<br/>aegis_identity")]
-    PG2[("PostgreSQL<br/>aegis_gateway")]
-    PG3[("PostgreSQL<br/>aegis_privacy")]
-    PG4[("PostgreSQL<br/>aegis_policy")]
-    PG5[("PostgreSQL<br/>aegis_model")]
-    MONGO[("MongoDB<br/>aegis_audit")]
-    REDIS[("Upstash Redis<br/>Rate Limits · Cache · Idempotency")]
+    subgraph SERVICES["AegisAI Backend Microservices"]
+        ID["Identity & Access"]
+        GW
+        PS["Privacy Scanner"]
+        PA["Policy & Approval"]
+        MP["Model Provider"]
+        SA["Security Audit"]
+    end
 
-    CLIENT --> EDGE
-    UI --> EDGE
-    EDGE --> GATEWAY
-    EDGE --> IDENTITY
-    GATEWAY --> IDENTITY
-    GATEWAY --> PRIVACY
-    PRIVACY --> POLICY
-    POLICY -->|Approval required| APPROVAL
-    APPROVAL -->|Approved request resumes controlled flow| ROUTER
-    POLICY -->|Allowed / masked| ROUTER
-    ROUTER --> PROVIDER
-    PROVIDER --> ROUTER
-    ROUTER --> RESPONSE
-    RESPONSE --> EDGE
+    GW --> ID
+    GW --> PS
+    GW --> PA
+    GW --> MP
+    GW --> SA
 
-    GATEWAY -.-> AUDIT
-    PRIVACY -.-> AUDIT
-    POLICY -.-> AUDIT
-    ROUTER -.-> AUDIT
+    subgraph DATA["Data Layer"]
+        PG1[("Identity PostgreSQL")]
+        PG2[("Gateway PostgreSQL")]
+        PG3[("Privacy PostgreSQL")]
+        PG4[("Policy PostgreSQL")]
+        PG5[("Model PostgreSQL")]
+        MG[("MongoDB")]
+        RD[("Redis")]
+    end
 
-    IDENTITY --- PG1
-    GATEWAY --- PG2
-    PRIVACY --- PG3
-    POLICY --- PG4
-    ROUTER --- PG5
-    AUDIT --- MONGO
-    GATEWAY --- REDIS
+    ID --> PG1
+    GW --> PG2
+    GW --> RD
+    PS --> PG3
+    PA --> PG4
+    MP --> PG5
+    SA --> MG
+
+    MP --> LLM["External AI Model Providers"]
 ```
 
-### Service responsibilities and data stores
+### Microservices Overview
 
-  -----------------------------------------------------------------------
-  Service                 Responsibility          Primary data store
-  ----------------------- ----------------------- -----------------------
-  Identity & Access       Organizations, users,   PostgreSQL ---
-                          authentication,         `aegis_identity`
-                          authorization           
+| Service           | Local Port | Database           | Responsibility                                                       |
+| ----------------- | ---------: | ------------------ | -------------------------------------------------------------------- |
+| Identity Service  |     `3000` | PostgreSQL         | Authentication, organizations, users, RBAC and tenant isolation      |
+| AI Gateway        |     `3001` | PostgreSQL + Redis | Request orchestration, rate limiting, idempotency and model dispatch |
+| Privacy Scanner   |     `3002` | PostgreSQL         | Sensitive-data detection, masking and privacy decisions              |
+| Policy & Approval |     `3003` | PostgreSQL         | Policy evaluation, governance and approval workflows                 |
+| Model Provider    |     `3004` | PostgreSQL         | Model registry, provider adapters and inference                      |
+| Security Audit    |     `3005` | MongoDB            | Audit events, distributed traces and integrity verification          |
+| Frontend          |     `5173` | Browser            | User interface and management dashboard                              |
 
-  AI Gateway              AI request              PostgreSQL ---
-                          orchestration and       `aegis_gateway`
-                          request records         
+### Technology Stack
 
-  Privacy Scanner         Sensitive-data patterns PostgreSQL ---
-                          and scan configuration  `aegis_privacy`
+| Category                | Technologies                                                             |
+| ----------------------- | ------------------------------------------------------------------------ |
+| Frontend                | React 19, TypeScript, Vite                                               |
+| Styling                 | Tailwind CSS                                                             |
+| Routing                 | React Router                                                             |
+| Server State            | TanStack Query                                                           |
+| Backend                 | Node.js, Express.js                                                      |
+| Backend Languages       | TypeScript and JavaScript                                                |
+| Authentication          | JWT, Argon2id                                                            |
+| Relational Database     | PostgreSQL                                                               |
+| ORM                     | Prisma                                                                   |
+| Document Database       | MongoDB                                                                  |
+| Caching & Rate Limiting | Redis, ioredis                                                           |
+| AI Integration          | Gemini, OpenAI-compatible APIs, Anthropic and configured local providers |
+| Validation              | Zod, AJV                                                                 |
+| Logging                 | Pino                                                                     |
+| Testing                 | Jest, Vitest, Supertest                                                  |
+| Containerization        | Docker, Docker Compose                                                   |
+| Frontend Deployment     | Vercel                                                                   |
+| Backend Deployment      | Render                                                                   |
 
-  Policy & Approval       Policies, versions,     PostgreSQL ---
-                          approval requests       `aegis_policy`
+---
 
-  Model & Provider        Model/provider          PostgreSQL ---
-                          configuration and usage `aegis_model`
-                          metadata                
+## AI Request Lifecycle
 
-  Security Audit          Audit events and        MongoDB ---
-                          request traces          `aegis_audit`
+Every AI request is processed through a controlled pipeline before reaching an external model provider.
 
-  Shared infrastructure   Rate limiting, caching, Upstash Redis
-                          idempotency state       
-  -----------------------------------------------------------------------
+```mermaid
+flowchart TD
+    A["1. Client submits AI prompt"] --> B["2. Identity and access verification"]
+    B --> C["3. AI Gateway receives request"]
+    C --> D["4. Rate limiting and idempotency"]
+    D --> E["5. Privacy Scanner analyzes prompt"]
+    E --> F{"Sensitive data found?"}
 
-**Deployment note:** The codebase has six service boundaries. In the
-current free-tier production deployment, the six Express services are
-mounted in one unified Node.js process on Render under separate API
-prefixes. They are logically separated in the codebase, but are not six
-separately hosted Render instances.
+    F -->|"Block"| X["Request blocked"]
+    F -->|"Mask / Allow"| G["6. Sanitized prompt"]
 
-### Production deployment topology
+    G --> H["7. Policy evaluation"]
+    H --> I{"Policy decision"}
 
-``` text
-                         USERS
-                           |
-                           v
-              Vercel — React / Vite Frontend
-              aegis-ai-gateway-theta.vercel.app
-                           |
-                    /api/* proxy rewrite
-                           |
-                           v
-              Render — Unified Node.js Backend
-              aegisai-gateway-7bgw.onrender.com
-                           |
-       +-------------------+--------------------+
-       |                   |                    |
-       v                   v                    v
-   Identity            AI Gateway          Privacy Scanner
-   /api/identity       /api/gateway        /api/privacy
-       |                   |                    |
-       v                   v                    v
-   Neon PostgreSQL    Neon PostgreSQL      Neon PostgreSQL
-   aegis_identity     aegis_gateway        aegis_privacy
+    I -->|"DENY"| X
+    I -->|"REQUIRE_APPROVAL"| J["Human approval workflow"]
+    I -->|"ALLOW"| K["8. Model Provider dispatch"]
 
-       +-------------------+--------------------+
-       |                   |
-       v                   v
- Policy & Approval     Model & Provider
- /api/policy           /api/model
-       |                   |
-       v                   v
- Neon PostgreSQL      Neon PostgreSQL
- aegis_policy         aegis_model
-                           |
-                           v
-                  External AI Provider
+    J -->|"Approved"| K
+    J -->|"Rejected"| X
 
-       Security Audit: /api/audit
-                |
-                v
-        MongoDB Atlas — aegis_audit
-
-       AI Gateway shared coordination
-                |
-                v
-        Upstash Redis — namespaced keys
+    K --> L["9. External AI provider"]
+    L --> M["10. Response processing"]
+    M --> N["11. Security audit event"]
+    N --> O["12. Normalized response to client"]
 ```
 
-**Production infrastructure:** Vercel (frontend), Render (backend), Neon
-(PostgreSQL), MongoDB Atlas (audit data), and Upstash Redis (shared
-coordination).
+*The diagram presents the major stages of the request lifecycle; individual services perform additional validation, persistence, error handling, and observability operations.*
 
-## Technology Stack
+### Example
 
-  Area                          Technologies
-  ----------------------------- -----------------------------------------------
-  Frontend                      React, TypeScript, Vite
-  Backend                       Node.js, Express.js
-  Architecture                  Six service modules in a monorepo
-  API communication             REST, JSON, internal service-to-service HTTP
-  Authentication                JWT access/refresh tokens, RBAC
-  Relational database           PostgreSQL, Prisma ORM
-  Audit/document database       MongoDB
-  Cache and coordination        Redis, ioredis
-  AI integration                Gemini and other configured provider adapters
-  Enterprise interoperability   SOAP, XML, WSDL
-  Testing                       Jest, Supertest, Vitest
-  Containerization              Docker
-  Hosting                       Vercel, Render, Neon, MongoDB Atlas, Upstash
+Suppose an employee submits the following prompt:
+
+```text
+Please analyze this customer record:
+
+Name: John Smith
+Email: john@example.com
+API_KEY: sk_live_example_sensitive_value
+```
+
+AegisAI can:
+
+1. Receive and authenticate the request.
+2. Identify sensitive information in the prompt.
+3. Apply the configured masking or blocking decision.
+4. Evaluate organizational policies.
+5. Dispatch only an approved, sanitized prompt to the selected model.
+6. Record the request lifecycle and security events.
+7. Return the AI response and associated request information.
+
+**Important:** AegisAI's privacy controls depend on the configured detection patterns and policies. It should not be treated as a guarantee that every possible secret or sensitive-data format will always be detected.
+
+---
 
 ## Repository Structure
 
-``` text
+The repository is organized as a monorepo containing the frontend, six backend services, shared packages, deployment configuration, and supporting scripts.
+
+```text
 AegisAi_Gateway/
-├── AIGateway/                 # Central AI request orchestration
-├── Identity/                  # Organizations, users, authentication, RBAC
+│
+├── Identity/                  # Authentication and identity service
+├── AIGateway/                 # Central AI request gateway
 ├── PrivacyScanner/            # PII and secret detection
 ├── PolicyApproval/            # Policy evaluation and approval workflow
 ├── ModelProvider/             # Model registry, routing, provider adapters
@@ -245,227 +269,314 @@ AegisAi_Gateway/
 ├── packages/                  # Shared types, schemas, and utilities
 ├── scripts/
 │   └── migrate-all.js         # Sequential Prisma migrations
-├── docs/                      # Architecture and implementation documentation
+├── docs/
+│   └── production-deployment.md   # Self-hosted Docker Compose deployment guide
 ├── Dockerfile.render          # Unified Render production image
 ├── server.unified.js          # Mounts all six services in one process
 ├── package.json               # npm workspaces and root scripts
 └── README.md
 ```
 
-*This is a high-level view of the main application areas; supporting
-configuration, tests, deployment files, and documentation are also
-present.*
+*Some directories and files may evolve as the project develops. Refer to the repository for the current implementation.*
 
-## Getting Started
+---
+
+## Getting Started — Local Installation
+
+Follow these instructions to clone and run AegisAI on your local machine.
 
 ### Prerequisites
 
--   [Git](https://git-scm.com/)
--   [Node.js](https://nodejs.org/) --- use a version compatible with the
-    repository's `package.json` and lockfile
--   npm
--   [Docker Desktop](https://www.docker.com/products/docker-desktop/) or
-    Docker Engine for local containerized dependencies
--   An AI provider API key if you want to send requests to a real
-    external model
+Install the following tools before proceeding:
 
-### 1. Clone the repository
+| Requirement         | Purpose                                |
+| ------------------- | -------------------------------------- |
+| Git                 | Clone the repository                   |
+| Node.js 22 or newer | Run frontend and backend services      |
+| npm                 | Install dependencies                   |
+| Docker Desktop      | Run local databases and infrastructure |
+| Docker Compose      | Manage infrastructure containers       |
 
-``` bash
+Verify your installation:
+
+```bash
+node --version
+npm --version
+git --version
+docker --version
+docker compose version
+```
+
+### 1. Clone the Repository
+
+```bash
 git clone https://github.com/neha-nupur/AegisAi_Gateway.git
+```
+
+Navigate into the project:
+
+```bash
 cd AegisAi_Gateway
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
-Run from the repository root:
+Install the root dependencies:
 
-``` bash
+```bash
 npm install
 ```
 
-### 3. Configure environment variables
+If the repository's root installation does not install all service dependencies, install them individually:
 
-Create local environment files for the services you intend to run, using
-the example environment files in the repository where available. Review
-each service's configuration and provide the required local database
-URLs, authentication secrets, internal service key, and provider
-configuration.
-
-Configuration categories include:
-
-  -----------------------------------------------------------------------
-  Category                            Variables
-  ----------------------------------- -----------------------------------
-  Runtime                             `NODE_ENV`, `PORT`, `LOG_LEVEL`
-
-  PostgreSQL                          `IDENTITY_DATABASE_URL`,
-                                      `GATEWAY_DATABASE_URL`,
-                                      `PRIVACY_DATABASE_URL`,
-                                      `POLICY_DATABASE_URL`,
-                                      `MODEL_DATABASE_URL`
-
-  MongoDB                             `MONGODB_URI`, `MONGODB_DATABASE`
-
-  Redis                               `REDIS_URL`, `REDIS_KEY_PREFIX`
-
-  Authentication                      `JWT_ACCESS_SECRET`,
-                                      `JWT_REFRESH_SECRET`, `JWT_ISSUER`,
-                                      `JWT_AUDIENCE`
-
-  Internal service authentication     `INTERNAL_SERVICE_KEY`
-
-  Provider credentials                `GEMINI_API_KEY` and/or credentials
-                                      for other enabled providers
-
-  Provider configuration encryption   `MODEL_PROVIDER_ENCRYPTION_KEY`
-
-  Browser access                      `CORS_ORIGINS` and frontend API
-                                      configuration
-  -----------------------------------------------------------------------
-
-**Security rules:**
-
--   Never commit `.env` files, database connection strings, JWT secrets,
-    internal service keys, or provider API keys.
--   Use different secrets for local development and production.
--   Do not reuse production database credentials in local development.
--   Keep the internal service key consistent across services that
-    authenticate internal requests.
--   Use strong, randomly generated authentication and encryption
-    secrets.
-
-### 4. Prepare the databases
-
-The current service layout expects five PostgreSQL databases and one
-MongoDB database. Redis is used for shared short-lived coordination.
-
-For local development, create the databases and configure the
-corresponding connection strings before running migrations:
-
-``` text
-IDENTITY_DATABASE_URL
-GATEWAY_DATABASE_URL
-PRIVACY_DATABASE_URL
-POLICY_DATABASE_URL
-MODEL_DATABASE_URL
+```bash
+npm --prefix Identity install
+npm --prefix AIGateway install
+npm --prefix PrivacyScanner install
+npm --prefix PolicyApproval install
+npm --prefix ModelProvider install
+npm --prefix SecurityAudit install
+npm --prefix frontend install
 ```
 
-Also configure:
+### 3. Configure Environment Variables
 
-``` text
-MONGODB_URI
-MONGODB_DATABASE
-REDIS_URL
-REDIS_KEY_PREFIX
+Create the required local environment files using the configuration templates provided in the repository, if available.
+
+Do not commit `.env` files or expose API keys, database credentials, JWT secrets, or internal service keys.
+
+The following table describes the principal configuration categories:
+
+| Variable / Configuration        | Purpose                                       |
+| ------------------------------- | --------------------------------------------- |
+| `NODE_ENV`                      | Runtime environment                           |
+| `IDENTITY_DATABASE_URL`         | Identity PostgreSQL connection                |
+| `GATEWAY_DATABASE_URL`          | Gateway PostgreSQL connection                 |
+| `PRIVACY_DATABASE_URL`          | Privacy Scanner PostgreSQL connection         |
+| `POLICY_DATABASE_URL`           | Policy & Approval PostgreSQL connection       |
+| `MODEL_DATABASE_URL`            | Model Provider PostgreSQL connection          |
+| `MONGODB_URI`                   | MongoDB connection                            |
+| `MONGODB_DATABASE`              | Audit database name                           |
+| `REDIS_URL`                     | Redis connection                              |
+| `REDIS_KEY_PREFIX`              | Redis namespace isolation                     |
+| `JWT_ACCESS_SECRET`             | Access-token signing secret                   |
+| `JWT_REFRESH_SECRET`            | Refresh-token signing secret                  |
+| `INTERNAL_SERVICE_KEY`          | Authentication between internal microservices |
+| `MODEL_PROVIDER_ENCRYPTION_KEY` | Provider credential encryption                |
+| `GEMINI_API_KEY`                | Google Gemini API access                      |
+| `CORS_ORIGINS`                  | Permitted frontend origins                    |
+
+Additional provider credentials and service-specific settings may be required depending on the enabled integrations.
+
+**Security requirements:**
+
+- Use strong, unique secrets for every environment.
+- Never use development credentials in production.
+- Never expose backend secrets through frontend `VITE_*` variables.
+- Keep internal service credentials private.
+- Use separate database credentials for local development and production.
+
+### 4. Start Local Infrastructure
+
+Start PostgreSQL, Redis, and MongoDB using Docker Compose:
+
+```bash
+docker compose -f docker-compose.infra.yml up -d
 ```
 
-### 5. Run database migrations
+Check the running containers:
 
-After all five PostgreSQL connection variables are configured, run this
-from the repository root:
+```bash
+docker ps
+```
 
-``` bash
+Ensure all required infrastructure containers are healthy before starting the application.
+
+### 5. Initialize the Databases
+
+AegisAI uses five separate PostgreSQL databases and one MongoDB database.
+
+For a fresh local environment:
+
+1. Create the five PostgreSQL databases required by the services.
+2. Configure their connection strings.
+3. Create the MongoDB database and configure its connection string.
+4. Generate the Prisma clients for the five PostgreSQL-backed services.
+5. Apply the committed Prisma migrations.
+
+The repository includes a migration orchestrator:
+
+```bash
 node scripts/migrate-all.js
 ```
 
-The script runs Prisma migrations for the five PostgreSQL-backed
-services sequentially. Run it only against databases intended for this
-local environment.
+Run this command only after configuring the five database URLs and ensuring the databases are available.
 
-### 6. Build and run
+> Use Prisma migrations for schema initialization. Avoid using `prisma db push` as a replacement for the committed migration history in production.
 
-Use the scripts and service-specific instructions defined in the
-repository's `package.json` files. The production deployment uses
-`server.unified.js` and `Dockerfile.render` to start the six services in
-one process; local development may use the service-specific scripts.
+### 6. Build the Identity Service
 
-To build the production-like Docker image:
+The Identity service uses TypeScript and requires compilation:
 
-``` bash
-docker build -f Dockerfile.render -t aegisai-gateway .
+```bash
+npm --prefix Identity run build
 ```
 
-Building the image does not start the application or provision
-databases. Configure required environment variables and database
-services before running the container.
+### 7. Start the Application
 
-## API Service Prefixes
+Use the root launcher scripts defined in `package.json`:
 
-The unified backend exposes these service prefixes:
+- `npm run start` — start all six backend microservices and the React frontend together
+- `npm run start:services` — start all six backend microservices locally
+- `npm run start:frontend` — start the Vite development server
+- `npm run start:unified` — run `server.unified.js` (unified single-process mode)
 
-  Service             API prefix
-  ------------------- -----------------
-  Identity & Access   `/api/identity`
-  AI Gateway          `/api/gateway`
-  Privacy Scanner     `/api/privacy`
-  Policy & Approval   `/api/policy`
-  Model & Provider    `/api/model`
-  Security Audit      `/api/audit`
+Alternatively, start individual services in separate terminals:
 
-Backend health endpoints:
-
-``` text
-/health/live
-/health/ready
+```bash
+npm --prefix Identity run start
+npm --prefix AIGateway run start
+npm --prefix PrivacyScanner run start
+npm --prefix PolicyApproval run start
+npm --prefix ModelProvider run start
+npm --prefix SecurityAudit run start
+npm --prefix frontend run dev
 ```
 
--   **Liveness** indicates whether the backend process is running.
--   **Readiness** checks whether required supporting services and data
-    stores are available.
+The hosted Render deployment uses `server.unified.js` and `Dockerfile.render` to mount all six services in one process; see [docs/production-deployment.md](docs/production-deployment.md) for self-hosted Docker Compose deployment.
 
-Individual API routes may require authentication and appropriate
-organization permissions.
+### 8. Open the Application
 
-## Authentication & Roles
+Once the services are running, open:
 
-AegisAI uses JWT-based authentication with access and refresh token
-handling. Protected endpoints require a valid access token and enforce
-role-based permissions.
+```text
+http://localhost:5173
+```
 
-  -----------------------------------------------------------------------
-  Role                                Purpose
-  ----------------------------------- -----------------------------------
-  `ORGANIZATION_ADMIN`                Manages the organization, users,
-                                      and governance configuration
+Useful routes:
 
-  `DEVELOPER`                         Uses permitted AI gateway
-                                      capabilities
+| Route           | Description                |
+| --------------- | -------------------------- |
+| `/`             | Public landing page        |
+| `/get-started`  | Organization onboarding    |
+| `/login`        | Authentication             |
+| `/docs`         | Technical documentation    |
+| `/overview`     | Main dashboard             |
+| `/playground`   | AI Playground              |
+| `/requests`     | AI request history         |
+| `/traces`       | Distributed request traces |
+| `/privacy`      | Privacy Scanner            |
+| `/policies`     | Policy management          |
+| `/approvals`    | Approval Center            |
+| `/models`       | Model management           |
+| `/audit`        | Security audit             |
+| `/organization` | Organization management    |
+| `/developers`   | Developer management       |
 
-  `SECURITY_AUDITOR`                  Reviews audit events, traces, and
-                                      security activity
-  -----------------------------------------------------------------------
+---
 
-Organization-scoped authorization helps prevent users from accessing
-another tenant's protected resources.
+  Service             API prefix       Key endpoints
+  ------------------- ---------------- -----------------------------------------------------------
+  Identity & Access   `/api/identity`  `/v1/organizations`, `/v1/auth/login`, `/v1/auth/refresh`, `/v1/users`
+  AI Gateway          `/api/gateway`   `/v1/ai-requests`, `/v1/ai-requests/:id`, `/v1/ai-requests/:id/trace`
+  Privacy Scanner     `/api/privacy`   `/v1/scan`, `/v1/config`, `/v1/config/patterns`
+  Policy & Approval   `/api/policy`    `/v1/policies`, `/v1/evaluate`, `/v1/approvals`
+  Model & Provider    `/api/model`     `/v1/models`, `/v1/providers`, `/v1/usage`
+  Security Audit      `/api/audit`     `/v1/events`, `/v1/traces/:traceId`, `/v1/events/:id/verify`
 
-## AI Request Lifecycle
+Each service also includes an OpenAPI specification under `<Service>/openapi/`.
 
-1.  A user or application submits an AI request to the gateway.
-2.  Identity and authorization are validated.
-3.  The gateway validates the request and applies configured request
-    controls.
-4.  The Privacy Scanner inspects the prompt for configured PII and
-    secrets.
-5.  The Policy & Approval service evaluates applicable governance rules.
-6.  The request is allowed, blocked, masked, or held for approval.
-7.  If permitted, the Model & Provider service selects and invokes a
-    configured AI provider.
-8.  The gateway returns the response to the caller.
-9.  Security events and trace information are recorded for visibility
-    and investigation.
+AegisAI is deployed using a hybrid hosting architecture.
 
-A blocked request should not be dispatched to the external model
-provider.
+| Component  | Platform      | Configuration                   |
+| ---------- | ------------- | ------------------------------- |
+| Frontend   | Vercel        | React/Vite static application   |
+| Backend    | Render        | Unified Node.js process         |
+| PostgreSQL | Neon          | Five isolated service databases |
+| MongoDB    | MongoDB Atlas | Audit event storage             |
+| Redis      | Upstash       | Rate limiting and idempotency   |
 
-## Testing
+### Backend Deployment
 
-Run tests from the repository root or from the relevant workspace using
-the scripts defined in each package.
+The backend uses:
 
-Examples of service-level commands used during development:
+- `Dockerfile.render` for the production container image.
+- `server.unified.js` to mount all six services in one Node.js process.
+- `/api/identity`
+- `/api/gateway`
+- `/api/privacy`
+- `/api/policy`
+- `/api/model`
+- `/api/audit`
 
-``` bash
+The unified entry point allows the platform to run on a single container instance while retaining individual service modules and API boundaries.
+
+### Frontend Deployment
+
+The frontend is deployed separately on Vercel.
+
+The deployment includes:
+
+- Vite production build.
+- SPA route fallback.
+- API proxy rewrites to the Render backend.
+- Configured CORS origins.
+
+### Free-Tier Hosting Considerations
+
+The current deployment uses free-tier hosting resources.
+
+- Render free instances can spin down after inactivity.
+- The first request after inactivity may experience a cold-start delay.
+- Database and hosting providers may enforce usage and connection limits.
+- External AI provider requests may incur separate charges.
+
+The live deployment is intended for demonstration, learning, and portfolio purposes. Production workloads should use appropriately sized infrastructure and monitoring.
+
+---
+
+## Authentication & Security
+
+AegisAI implements several layers of application security.
+
+### Authentication
+
+- Argon2id password hashing.
+- JWT-based access authentication.
+- Refresh-token rotation.
+- Refresh-token revocation on logout.
+
+### Authorization
+
+- Role-Based Access Control.
+- Organization-level tenant isolation.
+- Protected API endpoints.
+- Internal service authentication using `X-Internal-Service-Key`.
+
+### Privacy
+
+- Configurable sensitive-data detection.
+- Masking and sanitization before model dispatch.
+- Policy-based request blocking.
+- Privacy scanning of supported request data.
+
+### Infrastructure & Audit
+
+- Environment-based secrets management.
+- Redis key namespace isolation.
+- Encrypted provider credentials.
+- HMAC-SHA256 audit event signing.
+- Structured application logging with sensitive-field redaction.
+
+---
+
+## Testing & Verification
+
+The project includes unit tests, integration tests, and frontend tests across its services.
+
+### Run Individual Test Suites
+
+```bash
 npm --prefix AIGateway run test:unit
 npm --prefix PrivacyScanner run test:unit
 npm --prefix PolicyApproval run test:unit
@@ -473,104 +584,193 @@ npm --prefix ModelProvider run test:unit
 npm --prefix SecurityAudit run test:unit
 ```
 
-Frontend checks:
+Identity and frontend test commands:
 
-``` bash
-npm --prefix frontend test
-npm --prefix frontend run lint
+```bash
+npm --prefix Identity test
+npm --prefix frontend test -- --run
+```
+
+Check each package's `package.json` for its available test scripts.
+
+### Production Build
+
+Build the frontend:
+
+```bash
 npm --prefix frontend run build
 ```
 
-Check each workspace's `package.json` for its exact available scripts.
-Integration and end-to-end tests may require the relevant databases and
-services to be running.
+Build the Identity service:
 
-## Deployment
+```bash
+npm --prefix Identity run build
+```
 
-The current public deployment is split between frontend and backend
-hosting:
+### Important Verified Workflows
 
--   **Frontend:** Vercel
--   **Backend:** Render using `Dockerfile.render` and
-    `server.unified.js`
--   **PostgreSQL:** Neon
--   **MongoDB:** MongoDB Atlas
--   **Redis:** Upstash
+The project has undergone verification of:
 
-The Vercel frontend uses an `/api/*` rewrite to forward API requests to
-the Render backend. This keeps browser requests on the frontend origin
-and avoids requiring the frontend to call each backend service directly.
+- Organization registration and administrator creation.
+- Login, logout, and refresh-token rotation.
+- Invalid-password rejection.
+- Duplicate organization rejection.
+- Role-based access control.
+- Cross-tenant access restrictions.
+- Protected endpoint authentication.
+- Internal microservice authentication.
+- Privacy scanning and request blocking.
+- Successful live AI inference.
+- Request telemetry and audit event collection.
+- Frontend state reset between Playground requests.
 
-### Free-tier considerations
+---
 
--   Render free instances can spin down after inactivity. The first
-    request after idle time may take noticeably longer.
--   Free-tier services have resource, storage, connection, and usage
-    limits that may change.
--   External AI provider calls are subject to provider quotas, rate
-    limits, and billing.
--   This deployment is suitable for demonstration and learning. Evaluate
-    reliability, capacity, security, and compliance requirements before
-    using it for production enterprise workloads.
+## API Overview
 
-## Security Considerations
+The backend exposes REST APIs through the following service prefixes:
 
-AegisAI provides security controls, but no automated scanner can
-guarantee detection of every secret or personal-data format. Detection
-depends on configured patterns and policy rules.
+| Service           | API Prefix      |
+| ----------------- | --------------- |
+| Identity          | `/api/identity` |
+| AI Gateway        | `/api/gateway`  |
+| Privacy Scanner   | `/api/privacy`  |
+| Policy & Approval | `/api/policy`   |
+| Model Provider    | `/api/model`    |
+| Security Audit    | `/api/audit`    |
 
-For real deployments:
+Example API operations include:
 
--   Store secrets in a managed secret store or hosting-provider
-    environment settings.
--   Enforce HTTPS for external traffic.
--   Rotate credentials if they are accidentally exposed.
--   Restrict database network access where the hosting platform permits
-    it.
--   Use least-privilege database users and service permissions.
--   Review policies and privacy patterns for the data handled by your
-    organization.
--   Avoid placing real credentials or personal data in screenshots,
-    issue reports, test prompts, or public logs.
+| Operation                 | Method | Endpoint                         |
+| ------------------------- | ------ | -------------------------------- |
+| Organization registration | POST   | `/api/identity/v1/organizations` |
+| User login                | POST   | `/api/identity/v1/auth/login`    |
+| Current user              | GET    | `/api/identity/v1/auth/me`       |
+| Submit AI request         | POST   | `/api/gateway/v1/ai-requests`    |
+| Privacy scan              | POST   | `/api/privacy/v1/scan`           |
+| Policy evaluation         | POST   | `/api/policy/v1/evaluate`        |
+
+Authentication-protected endpoints require the appropriate authorization credentials. Internal service endpoints additionally enforce internal service authentication where configured.
+
+Refer to the application's documentation and route definitions for complete request and response schemas.
+
+---
+
+## Troubleshooting
+
+### Database Connection Failure
+
+Check that:
+
+- Docker Desktop is running.
+- PostgreSQL, Redis, and MongoDB containers are healthy.
+- Database connection URLs are correct.
+- All required databases exist.
+- Prisma migrations have been applied.
+
+### Internal Service Authentication Failure
+
+Check that:
+
+- `INTERNAL_SERVICE_KEY` is configured consistently across the relevant services.
+- The AI Gateway sends the `X-Internal-Service-Key` header to downstream services.
+- No environment-specific configuration is missing.
+
+Never print or share the actual internal key when debugging.
+
+### AI Request Blocked
+
+A request may be blocked because:
+
+- Sensitive information was detected.
+- A privacy rule requires blocking.
+- An organizational policy denied the request.
+- An approval requirement has not been satisfied.
+
+Review the Privacy Scanner result, policy decision, and request trace.
+
+### AI Provider Errors
+
+Check that:
+
+- The selected provider is enabled.
+- Its API credentials are configured.
+- The requested model is available.
+- The provider host is permitted by the outbound-host configuration.
+- The provider has not exceeded its usage limits.
+
+### Slow First Request
+
+The production backend runs on a free Render instance, which may sleep after inactivity. The first request can take significantly longer than subsequent requests.
+
+---
+
+## Future Improvements
+
+Potential areas for further development include:
+
+- Streaming AI responses.
+- Expanded privacy detection and configurable detection engines.
+- Additional AI provider integrations.
+- Advanced analytics and compliance reporting.
+- More granular policy conditions and governance controls.
+- Automated deployment and CI/CD workflows.
+- Production-grade scaling and distributed deployment.
+- Advanced alerting and operational monitoring.
+
+---
 
 ## Contributing
 
-Contributions and suggestions are welcome.
+Contributions, suggestions, and bug reports are welcome.
 
-1.  Fork the repository.
-2.  Create a feature branch.
-3.  Make focused changes and add or update tests.
-4.  Run relevant tests and checks.
-5.  Open a pull request describing the change.
+To contribute:
 
-Do not include secrets, production data, or environment files in
-commits.
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement your changes.
+4. Run relevant tests.
+5. Commit your changes with a descriptive message.
+6. Open a pull request.
 
-## Project Status
+```bash
+git checkout -b feature/your-feature-name
+git add .
+git commit -m "feat: describe your changes"
+git push origin feature/your-feature-name
+```
 
-The current hosted version has been verified for organization signup,
-administrator login, token refresh and revocation, role-based access
-checks, service connectivity, and a successful AI Playground request
-through the configured Gemini provider. A sensitive-credential test was
-also blocked by the privacy/security controls.
+Please do not include credentials, `.env` files, database dumps, or other sensitive information in commits.
 
-This describes the tested deployment state; it is not a guarantee that
-every provider, policy configuration, or production workload has been
-exhaustively tested.
+---
 
-## License
+## Copyright & Ownership
 
-No license has been specified yet. Unless a license is added to this
-repository, the default copyright restrictions apply.
+© 2026 Neha Nupur. All Rights Reserved.
 
-------------------------------------------------------------------------
+AegisAI is an independently developed project created and maintained by Neha Nupur.
 
-::: {align="center"}
-**AegisAI --- Secure. Govern. Observe.**
+The source code, architecture, implementation, design, documentation, and associated project materials are protected by applicable copyright laws.
 
-Built to make enterprise AI interactions more controlled, transparent,
-and accountable.
+No part of this project may be copied, redistributed, modified, or used for commercial purposes without prior written permission from the author, except where explicitly permitted.
 
-[Live Demo](https://aegis-ai-gateway-theta.vercel.app) · [GitHub
-Repository](https://github.com/neha-nupur/AegisAi_Gateway)
-:::
+**Built with curiosity, designed for security.**
+
+Unless a license is added, the default copyright restrictions apply. Please contact the repository owner before redistributing or using the project beyond applicable legal exceptions.
+
+---
+
+## Author
+
+**Neha Nupur**
+
+MCA Student | IIIT Vadodara
+
+GitHub: [@neha-nupur](https://github.com/neha-nupur)
+
+---
+
+<p align="center">
+  <strong>AegisAI Gateway</strong><br />
+  Making AI interactions more secure, governed, and observable.
+</p>
